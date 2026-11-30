@@ -15,3 +15,5 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1
 **컴퓨터 정보 확인**에서 호스트 이름, Windows 사용자, 메인보드, BIOS/UEFI 펌웨어, 설치 RAM 및 현재 설정 속도, CPU 정보를 확인할 수 있습니다.
 
 **기록 검색 설정**은 현재 사용자의 이 장치 검색 기록, 웹 및 Microsoft Store 추천 검색 결과, Microsoft 계정과 회사 또는 학교 계정의 검색을 끕니다. 기존 기록은 유지합니다. 웹 및 Store 스위치의 실제 노출 여부는 Windows 업데이트와 기능 배포 상태에 따라 달라집니다.
+
+**기록 검색 설정**과 **한 번에 변경**에는 권장 사항 및 제공의 개인 설정 제안, 언어 목록 액세스, 시작 및 검색 결과 개선, 설정 알림, 설정의 권장 사항 및 제안, 광고 ID도 포함됩니다.

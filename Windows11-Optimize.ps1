@@ -358,6 +358,35 @@ if ($Scope -in 'All','Search') {
     }
 }
 
+if ($Scope -in 'All','Search') {
+    $userSettings = 'HKCU:\Software\Microsoft\Windows\CurrentVersion'
+    $privacyPath = Join-Path $userSettings 'Privacy'
+    $personalizedOffers = 'PersonalizedOffersEnabled'
+    $legacyOffers = 'TailoredExperiencesWithDiagnosticDataEnabled'
+    if ($null -eq (Read-RegistryValue $privacyPath $personalizedOffers) -and
+        ([int]$currentVersion.CurrentBuildNumber -lt 26200 -or
+        $null -ne (Read-RegistryValue $privacyPath $legacyOffers))) {
+        $personalizedOffers = $legacyOffers
+    }
+
+    $offersSettings = @(
+        @{ Title = '개인 설정 제안 끄기'; Path = $privacyPath; Name = $personalizedOffers; Off = 0 }
+        @{ Title = '웹 사이트의 언어 목록 액세스 끄기'; Path = 'HKCU:\Control Panel\International\User Profile'; Name = 'HttpAcceptLanguageOptOut'; Off = 1 }
+        @{ Title = '시작 및 검색 결과 개선 끄기'; Path = (Join-Path $userSettings 'Explorer\Advanced'); Name = 'Start_TrackProgs'; Off = 0 }
+        @{ Title = '설정에 알림 표시 끄기'; Path = (Join-Path $userSettings 'SystemSettings\AccountNotifications'); Name = 'EnableAccountNotifications'; Off = 0 }
+        @{ Title = '설정의 권장 사항 및 제안 끄기'; Path = (Join-Path $userSettings 'ContentDeliveryManager'); Name = 'SubscribedContent-338393Enabled'; Off = 0 }
+        @{ Title = '광고 ID 끄기'; Path = (Join-Path $userSettings 'AdvertisingInfo'); Name = 'Enabled'; Off = 0 }
+    )
+    foreach ($setting in $offersSettings) {
+        Invoke-Step $setting.Title {
+            if (-not $CheckOnly -and -not (Test-Path -LiteralPath $setting.Path)) {
+                $null = New-Item -Path $setting.Path -Force
+            }
+            Disable-RegistrySetting $setting.Path $setting.Name $setting.Off 'DWord'
+        }
+    }
+}
+
 }
 
 Write-Host ''
