@@ -1,5 +1,5 @@
 ﻿#Requires -Version 5.1
-param([switch]$CheckOnly, [ValidateSet('All','Apps','Widgets','Proxy','Power','Privacy')][string]$Scope = 'All', [switch]$Confirmed, [string]$ReportPath)
+param([switch]$CheckOnly, [ValidateSet('All','Apps','Widgets','Proxy','Power','Privacy','Computer')][string]$Scope = 'All', [switch]$Confirmed, [string]$ReportPath)
 
 $encoding = [Text.UTF8Encoding]::new($false)
 if ($ReportPath) {
@@ -178,6 +178,50 @@ public static class WindowsOptimizerProxy {
 }
 "@
 
+if ($Scope -eq 'Computer') {
+    Invoke-Step '호스트 이름' {
+        @{ Status = 'OK'; Detail = [Environment]::MachineName }
+    }
+    Invoke-Step '사용자' {
+        @{ Status = 'OK'; Detail = $identity.Name }
+    }
+    Invoke-Step '메인보드' {
+        $boards = @(Get-CimInstance -ClassName Win32_BaseBoard)
+        if (-not $boards.Count) { throw '메인보드 정보를 찾을 수 없습니다.' }
+        @{ Status = 'OK'; Detail = (($boards | ForEach-Object { "$($_.Manufacturer) $($_.Product)".Trim() }) -join ' / ') }
+    }
+    Invoke-Step 'BIOS/UEFI 펌웨어' {
+        $bios = Get-CimInstance -ClassName Win32_BIOS | Select-Object -First 1
+        if (-not $bios -or -not $bios.SMBIOSBIOSVersion) {
+            return @{ Status = 'CHECK'; Detail = 'Windows에서 펌웨어 버전을 확인할 수 없습니다.' }
+        }
+        $detail = "$($bios.Manufacturer) $($bios.SMBIOSBIOSVersion)".Trim()
+        if ($bios.ReleaseDate) { $detail += ' · ' + $bios.ReleaseDate.ToString('yyyy-MM-dd') }
+        @{ Status = 'OK'; Detail = $detail }
+    }
+    Invoke-Step 'RAM' {
+        $modules = @(Get-CimInstance -ClassName Win32_PhysicalMemory)
+        if (-not $modules.Count) { throw 'RAM 정보를 찾을 수 없습니다.' }
+        $total = ($modules | Measure-Object -Property Capacity -Sum).Sum
+        $detail = '{0:0.##} GiB · 모듈 {1}개' -f ($total / 1GB), $modules.Count
+        $rates = @($modules | ForEach-Object { $_.ConfiguredClockSpeed } | Where-Object { $_ -gt 0 } | Sort-Object -Unique)
+        if ($rates.Count) {
+            $detail += ' · 현재 설정 속도 ' + (($rates | ForEach-Object { "$_ MT/s" }) -join ', ')
+            if (@($modules | Where-Object { -not $_.ConfiguredClockSpeed }).Count) { $detail += ' (일부 모듈 확인 불가)' }
+        } else {
+            $detail += ' · 현재 설정 속도 확인 불가'
+        }
+        @{ Status = 'OK'; Detail = $detail }
+    }
+    Invoke-Step 'CPU' {
+        $processors = @(Get-CimInstance -ClassName Win32_Processor)
+        if (-not $processors.Count) { throw 'CPU 정보를 찾을 수 없습니다.' }
+        @{ Status = 'OK'; Detail = (($processors | ForEach-Object {
+            '{0} · {1}코어 / {2}논리 프로세서' -f $_.Name.Trim(), $_.NumberOfCores, $_.NumberOfLogicalProcessors
+        }) -join ' / ') }
+    }
+}
+else {
 Write-Host ('#' * 72) -ForegroundColor Cyan
 Write-Host '                       Windows 11 최적화 안내' -ForegroundColor Cyan
 Write-Host ('#' * 72) -ForegroundColor Cyan
@@ -282,6 +326,8 @@ Invoke-Step '텍스트 및 이미지 생성 끄기' {
     if (-not $CheckOnly -and -not (Test-Path -LiteralPath $path)) { $null = New-Item -Path $path -Force }
     Disable-RegistrySetting $path 'Value' 'Deny' 'String'
 }
+}
+
 }
 
 Write-Host ''
