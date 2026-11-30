@@ -54,7 +54,7 @@ internal sealed class Optimizer : Form
         close.Click += delegate { Close(); };
         FormClosing += delegate(object sender, FormClosingEventArgs e) { if (!close.Enabled && e.CloseReason == CloseReason.UserClosing) e.Cancel = true; };
 
-        AddAction("한 번에 변경", "All", "아래 최적화 항목을 한 번에 적용합니다. 대상 앱과 위젯을 제거하고 프록시 자동 검색, 빠른 시작, 텍스트 및 이미지 생성을 끕니다.");
+        AddAction("한 번에 변경", "All", "아래 최적화 항목을 한 번에 적용합니다. 대상 앱과 위젯을 제거하고 프록시 자동 검색, 빠른 시작, 텍스트 및 이미지 생성, 검색 기록과 검색 추천을 끕니다.");
         AddAction("상태 확인", "All", "대상 앱의 설치 여부와 현재 설정을 확인합니다. 실행 전에 어떤 항목이 변경 대상인지 파악할 수 있으며 앱이나 설정은 변경하지 않습니다.", true);
         AddAction("컴퓨터 정보 확인", "Computer", "호스트 이름, 현재 Windows 사용자, 메인보드, BIOS/UEFI 버전, RAM 용량과 속도, CPU 모델과 코어 수를 확인합니다.", true);
         AddAction("불필요한 앱 제거", "Apps", "Xbox 관련 앱, Clipchamp, 날씨, 뉴스, 지도, 피드백 허브, Microsoft Bing을 확인하고 제거합니다. 사용하지 않는 앱을 정리하면 앱 목록을 간소화하고 일부 저장 공간을 확보할 수 있습니다.");
@@ -63,6 +63,9 @@ internal sealed class Optimizer : Form
         AddAction("전원 설정", "Power", "빠른 시작을 끄면 종료 후 다시 켤 때 이전 시스템 상태를 불러오는 대신 전체 부팅을 합니다. 종료 후 부팅 문제를 점검할 때 도움이 되며, 부팅 시간이 길어질 수 있습니다. 변경 시 관리자 승인이 필요할 수 있습니다.");
         AddAction("텍스트 및 이미지 생성", "Privacy", "Windows의 텍스트 및 이미지 생성 권한을 끕니다. 앱이 해당 Windows 기능을 사용하는 것을 제한할 수 있습니다.");
 
+        AddAction("기록 검색 설정", "Search", "이 장치의 검색 기록, 웹 및 Microsoft Store 추천 검색 결과, Microsoft 계정과 회사 또는 학교 계정의 검색을 끕니다. 기존 검색 기록은 유지됩니다.");
+        actions.SetFlowBreak(actions.Controls[3], true);
+        actions.SetFlowBreak(actions.Controls[7], true);
         details.Font = new Font(Font.FontFamily, Math.Max(12f, Font.Size + 2f));
         details.ForeColor = ForeColor;
         details.BorderStyle = BorderStyle.FixedSingle;
@@ -116,9 +119,8 @@ internal sealed class Optimizer : Form
             startColumn.Width = width + start.Margin.Horizontal;
             foreach (Button button in actions.Controls) button.Size = size;
             closeColumn.Width = width + close.Margin.Horizontal;
-            int available = layout.ClientSize.Width - layout.Padding.Horizontal - (int)closeColumn.Width;
-            int perRow = Math.Max(1, available / (width + close.Margin.Horizontal));
-            int rows = (actions.Controls.Count + perRow - 1) / perRow;
+            int rows = 3;
+            MinimumSize = new Size(layout.Padding.Horizontal + 5 * (width + close.Margin.Horizontal) + Width - ClientSize.Width, MinimumSize.Height);
             int toolbarHeight = rows * (height + close.Margin.Vertical);
             if (toolbarRow.Height != toolbarHeight)
             {

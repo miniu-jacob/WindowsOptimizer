@@ -1,5 +1,5 @@
 ﻿#Requires -Version 5.1
-param([switch]$CheckOnly, [ValidateSet('All','Apps','Widgets','Proxy','Power','Privacy','Computer')][string]$Scope = 'All', [switch]$Confirmed, [string]$ReportPath)
+param([switch]$CheckOnly, [ValidateSet('All','Apps','Widgets','Proxy','Power','Privacy','Computer','Search')][string]$Scope = 'All', [switch]$Confirmed, [string]$ReportPath)
 
 $encoding = [Text.UTF8Encoding]::new($false)
 if ($ReportPath) {
@@ -326,6 +326,36 @@ Invoke-Step '텍스트 및 이미지 생성 끄기' {
     if (-not $CheckOnly -and -not (Test-Path -LiteralPath $path)) { $null = New-Item -Path $path -Force }
     Disable-RegistrySetting $path 'Value' 'Deny' 'String'
 }
+}
+
+if ($Scope -in 'All','Search') {
+    $searchPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings'
+    $build = [int]$currentVersion.CurrentBuildNumber
+    $revision = [int]$currentVersion.UBR
+    # The suggested-results controls are rolling out on these servicing branches.
+    $supportsSuggestions = (($build -in 26100,26200) -and $revision -ge 9278) -or
+        ($build -eq 26300 -and $revision -ge 9550) -or
+        ($build -eq 28000 -and $revision -ge 3086) -or $build -gt 28000
+
+    $settings = @(
+        @{ Title = '이 장치의 검색 기록 끄기'; Name = 'IsDeviceSearchHistoryEnabled' }
+        @{ Title = '추천 검색 결과 · 웹 검색 끄기'; Name = 'IsWebSuggestionsEnabled'; Suggestion = $true }
+        @{ Title = '추천 검색 결과 · Microsoft Store 끄기'; Name = 'IsStoreSuggestionsEnabled'; Suggestion = $true }
+        @{ Title = '내 계정 검색 · Microsoft 계정 끄기'; Name = 'IsMSACloudSearchEnabled' }
+        @{ Title = '내 계정 검색 · 회사 또는 학교 계정 끄기'; Name = 'IsAADCloudSearchEnabled' }
+    )
+    foreach ($setting in $settings) {
+        Invoke-Step $setting.Title {
+            $state = Read-RegistryValue $searchPath $setting.Name
+            if ($setting.Suggestion -and $null -eq $state -and -not $supportsSuggestions) {
+                return @{ Status = 'CHECK'; Detail = '이 Windows 빌드에서 스위치 지원을 확인할 수 없습니다. 설정 > 개인 정보 및 보안 > 검색을 확인하세요.' }
+            }
+            if (-not $CheckOnly -and -not (Test-Path -LiteralPath $searchPath)) {
+                $null = New-Item -Path $searchPath -Force
+            }
+            Disable-RegistrySetting $searchPath $setting.Name 0 'DWord'
+        }
+    }
 }
 
 }
