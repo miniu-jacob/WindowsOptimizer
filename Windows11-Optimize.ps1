@@ -256,6 +256,20 @@ Invoke-Step '작업 표시줄 위젯 끄기' {
 
 if ($Scope -in 'All','Widgets') {
     Invoke-Step 'Windows Web Experience Pack 제거' { Remove-InstalledApp 'MicrosoftWindows.Client.WebExperience' }
+
+    $lockScreenPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lock Screen'
+    $lockScreenSettings = @(
+        @{ Title = '잠금 화면 위젯 끄기'; Name = 'LockScreenWidgetsEnabled' }
+        @{ Title = '잠금 화면에 사용할 위젯 제안 끄기'; Name = 'LockScreenWidgetsSystemCurationEnabled' }
+    )
+    foreach ($setting in $lockScreenSettings) {
+        Invoke-Step $setting.Title {
+            if (-not $CheckOnly -and -not (Test-Path -LiteralPath $lockScreenPath)) {
+                $null = New-Item -Path $lockScreenPath -Force
+            }
+            Disable-RegistrySetting $lockScreenPath $setting.Name 0 'DWord'
+        }
+    }
 }
 
 if ($Scope -in 'All','Apps') {
